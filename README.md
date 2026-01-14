@@ -1,50 +1,121 @@
-# Welcome to your Expo app 👋
+# Brownie Points 🍪
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A playful app designed for couples to trade tasks, errands, and favours for brownie points. This app helps re-establish equality and maintain a healthy relationship through an agreed framework and scoring system.
 
-## Get started
+## About
 
-1. Install dependencies
+Brownie Points is a shared ledger system that allows couples to:
+- Track tasks and assign point values
+- Earn points for completing tasks
+- Spend points on rewards (like nights out)
+- Maintain balance and fairness in the relationship
+
+Built with [Expo](https://expo.dev) and React Native for cross-platform support (iOS, Android, and Web).
+
+## Features
+
+- **User Authentication**: Simple sign up/sign in system
+- **Couple Pairing**: Create or join a couple with invite codes
+- **Task Management**: Create and manage tasks with point values
+- **Points System**: Earn points by completing tasks, spend points on rewards
+- **Balance Tracking**: View your earned, spent, and current balance
+- **Activity History**: Track recent earn and spend events
+
+## Tech Stack
+
+- [Expo](https://expo.dev) - React Native framework
+- [Expo Router](https://docs.expo.dev/router/introduction/) - File-based routing
+- TypeScript - Type safety
+- Local Storage - AsyncStorage (native) / localStorage (web) for data persistence
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js (v20 or later recommended)
+- npm or yarn
+- For iOS: Xcode (macOS only)
+- For Android: Android Studio
+
+### Installation
+
+1. Clone the repository
+
+   ```bash
+   git clone <your-repo-url>
+   cd BrowniePoints
+   ```
+
+2. Install dependencies
 
    ```bash
    npm install
    ```
 
-2. Start the app
+3. Start the development server
 
    ```bash
-   npx expo start
+   npm start
    ```
 
-In the output, you'll find options to open the app in a
+   Then press:
+   - `w` to open in web browser
+   - `i` to open in iOS simulator
+   - `a` to open in Android emulator
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Project Structure
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+BrowniePoints/
+├── app/                    # App screens (file-based routing)
+│   ├── (tabs)/            # Tab navigation screens
+│   ├── couple/            # Couple creation/joining
+│   ├── login.tsx          # Authentication
+│   ├── tasks.tsx          # Task management
+│   ├── earn.tsx           # Earn points
+│   └── spend.tsx          # Spend points
+├── components/            # Reusable components
+├── contexts/              # React contexts (Auth)
+├── lib/                   # Utilities and storage
+├── types/                 # TypeScript type definitions
+└── constants/             # Theme and constants
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Development Notes
 
-## Learn more
+### Current Phase: Phase 1 (Web-first Prototype)
 
-To learn more about developing your project with Expo, look at the following resources:
+- ✅ User authentication
+- ✅ Couple pairing with invite codes
+- ✅ Task management
+- ✅ Points earning and spending
+- ✅ Balance tracking
+- ⏳ Approval workflows (planned for Phase 2)
+- ⏳ Push notifications (planned for Phase 3)
+- ⏳ Mobile app store deployment (planned for Phase 4)
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### Data Storage
 
-## Join the community
+Currently uses local storage (AsyncStorage for native, localStorage for web) for prototyping. The storage layer is designed to be easily swapped out for a backend (Supabase, Firebase, etc.) when ready.
 
-Join our community of developers creating universal apps.
+## Roadmap
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **Phase 2**: Approval workflows, activity feeds, anti-footgun rules
+- **Phase 3**: Push notifications, offline support
+- **Phase 4**: App store deployment
+
+## Design Philosophy
+
+- Focus on fairness and balance, not competition
+- No leaderboards or streak-shaming
+- Easy to celebrate achievements
+- Customizable categories and values
+- Auditable history to maintain playfulness
+
+## License
+
+Private project
+
+## Contributing
+
+This is a personal project, but feedback and suggestions are welcome!
