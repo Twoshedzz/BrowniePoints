@@ -2,17 +2,22 @@
  * Home screen - Shows balance and main features
  */
 
-import { useEffect, useState } from 'react';
-import { StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
-import { useRouter } from 'expo-router';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Colors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { calculateBalance } from '@/lib/balance';
 import { formatPoints } from '@/lib/utils';
 import type { BalanceSummary } from '@/types';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+
+import { taskStorage } from '@/lib/storage';
+import { Task } from '@/types';
+import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 
 export default function HomeScreen() {
   const { user, couple, loading: authLoading, signOut } = useAuth();
@@ -21,6 +26,7 @@ export default function HomeScreen() {
   const [balance, setBalance] = useState<BalanceSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [pendingProposals, setPendingProposals] = useState<Task[]>([]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -28,22 +34,37 @@ export default function HomeScreen() {
     }
   }, [authLoading, user, router]);
 
-  useEffect(() => {
-    loadBalance();
-  }, [user, couple]);
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [user, couple])
+  );
 
-  const loadBalance = async () => {
+  const loadData = async () => {
     if (!user || !couple) {
       setBalance(null);
+      setPendingProposals([]);
       setLoading(false);
       return;
     }
 
     try {
-      const balanceData = await calculateBalance(couple.id, user.id);
+      const [balanceData, tasks] = await Promise.all([
+        calculateBalance(couple.id, user.id),
+        taskStorage.findByCoupleId(couple.id)
+      ]);
       setBalance(balanceData);
+
+      // Filter for proposals where ACTION is required by the current user
+      // OR tasks the current user is waiting on (optional, but good for context)
+      const proposals = tasks.filter(t =>
+        t.status === 'proposed' &&
+        t.proposerId !== user.id // Proposals waiting for MY response
+      );
+      setPendingProposals(proposals);
+
     } catch (error) {
-      console.error('Error loading balance:', error);
+      console.error('Error loading home data:', error);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -52,7 +73,7 @@ export default function HomeScreen() {
 
   const onRefresh = () => {
     setRefreshing(true);
-    loadBalance();
+    loadData();
   };
 
   if (authLoading || loading) {
@@ -107,6 +128,25 @@ export default function HomeScreen() {
         </ThemedView>
       ) : (
         <>
+          {/* Pending Proposals Alert */}
+          {pendingProposals.length > 0 && (
+            <ThemedView style={[styles.alertCard, { borderColor: colors.tint }]}>
+              <ThemedText type="subtitle" style={{ color: colors.tint }}>Action Required</ThemedText>
+              {pendingProposals.map(task => (
+                <TouchableOpacity
+                  key={task.id}
+                  style={styles.proposalItem}
+                  onPress={() => router.push(`/tasks/${task.id}`)}
+                >
+                  <ThemedText>
+                    Partner proposed <ThemedText type="defaultSemiBold">{task.proposedPoints} pts</ThemedText> for "{task.name}"
+                  </ThemedText>
+                  <ThemedText type="link">View</ThemedText>
+                </TouchableOpacity>
+              ))}
+            </ThemedView>
+          )}
+
           {balance && (
             <ThemedView style={[styles.balanceCard, { backgroundColor: colors.tint + '15' }]}>
               <ThemedText style={styles.balanceLabel}>Your Balance</ThemedText>
@@ -185,6 +225,20 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     opacity: 0.7,
     marginBottom: 8,
+  },
+  alertCard: {
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 12,
+  },
+  proposalItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#ccc',
   },
   balanceCard: {
     borderRadius: 16,

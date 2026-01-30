@@ -3,8 +3,9 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { DevToolbar } from '@/components/DevToolbar';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -26,6 +27,7 @@ export default function RootLayout() {
           <Stack.Screen name="couple/join" options={{ title: 'Join Couple' }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
         </Stack>
+        <DevToolbar />
         <StatusBar style="auto" />
       </ThemeProvider>
     </AuthProvider>

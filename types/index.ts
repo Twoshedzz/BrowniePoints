@@ -29,6 +29,16 @@ export interface Task {
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+  // Status for negotiation workflow
+  status: 'draft' | 'proposed' | 'active' | 'archived';
+  proposedPoints?: number; // The current value on the table
+  proposerId?: string; // Who made the last offer
+  negotiationHistory?: {
+    userId: string;
+    points: number;
+    timestamp: string;
+    note?: string;
+  }[];
   // Optional: template flag for reusable tasks
   isTemplate?: boolean;
 }
@@ -72,7 +82,7 @@ export interface Approval {
 }
 
 // Activity feed item (union type for different event types)
-export type ActivityItem = 
+export type ActivityItem =
   | { type: 'earn'; data: EarnEvent }
   | { type: 'spend'; data: SpendRequest }
   | { type: 'task_created'; data: { id: string; coupleId: string; task: Task; userId: string; createdAt: string } }

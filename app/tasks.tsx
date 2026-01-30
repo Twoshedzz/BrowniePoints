@@ -2,17 +2,17 @@
  * Tasks screen - View and manage tasks
  */
 
-import { useEffect, useState } from 'react';
-import { StyleSheet, TouchableOpacity, FlatList, View, TextInput, ActivityIndicator, Alert, RefreshControl } from 'react-native';
-import { useRouter } from 'expo-router';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Colors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { taskStorage } from '@/lib/storage';
 import { generateId } from '@/lib/utils';
 import type { Task } from '@/types';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
 export default function TasksScreen() {
   const { user, couple } = useAuth();
@@ -26,13 +26,14 @@ export default function TasksScreen() {
   const [newTaskPoints, setNewTaskPoints] = useState('10');
   const [creating, setCreating] = useState(false);
 
-  useEffect(() => {
-    if (!couple) {
-      router.back();
-      return;
-    }
-    loadTasks();
-  }, [couple]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!couple) {
+        return;
+      }
+      loadTasks();
+    }, [couple])
+  );
 
   const loadTasks = async () => {
     if (!couple) return;
@@ -66,8 +67,17 @@ export default function TasksScreen() {
         id: generateId(),
         coupleId: couple.id,
         name: newTaskName.trim(),
-        points,
+        points: points,
         createdBy: user.id,
+        status: 'proposed',
+        proposedPoints: points,
+        proposerId: user.id,
+        negotiationHistory: [{
+          userId: user.id,
+          points: points,
+          timestamp: new Date().toISOString(),
+          note: 'Initial proposal'
+        }]
       });
 
       setNewTaskName('');
@@ -108,26 +118,53 @@ export default function TasksScreen() {
         <View style={styles.placeholder} />
       </ThemedView>
 
-      <FlatList
-        data={tasks}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        ListEmptyComponent={
-          <ThemedView style={styles.emptyContainer}>
-            <ThemedText style={styles.emptyText}>No tasks yet</ThemedText>
-            <ThemedText style={styles.emptySubtext}>Create your first task to get started</ThemedText>
-          </ThemedView>
-        }
-        renderItem={({ item }) => (
-          <ThemedView style={styles.taskCard}>
-            <ThemedView style={styles.taskInfo}>
-              <ThemedText type="defaultSemiBold">{item.name}</ThemedText>
-              <ThemedText style={styles.taskPoints}>{item.points} points</ThemedText>
-            </ThemedView>
-          </ThemedView>
+      <ScrollView contentContainerStyle={styles.scrollContent} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
+        {/* Proposals Section */}
+        {tasks.some(t => t.status === 'proposed') && (
+          <View style={styles.section}>
+            <ThemedText type="subtitle" style={styles.sectionTitle}>Proposals</ThemedText>
+            {tasks.filter(t => t.status === 'proposed').map(item => (
+              <TouchableOpacity key={item.id} onPress={() => router.push(`/tasks/${item.id}`)}>
+                <ThemedView style={[styles.taskCard, styles.proposalCard]}>
+                  <ThemedView style={styles.taskInfo}>
+                    <View>
+                      <ThemedText type="defaultSemiBold">{item.name}</ThemedText>
+                      <ThemedText style={styles.proposerText}>
+                        {item.proposerId === user?.id ? 'Wait for partner' : 'Action required'}
+                      </ThemedText>
+                    </View>
+                    <ThemedView style={styles.pointsBadge}>
+                      <ThemedText style={styles.pointsText}>{item.proposedPoints} pts</ThemedText>
+                    </ThemedView>
+                  </ThemedView>
+                </ThemedView>
+              </TouchableOpacity>
+            ))}
+          </View>
         )}
-      />
+
+        {/* Active Tasks Section */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>Active Tasks</ThemedText>
+          {tasks.filter(t => t.status === 'active' || !t.status).length === 0 ? (
+            <ThemedView style={styles.emptyContainer}>
+              <ThemedText style={styles.emptyText}>No active tasks</ThemedText>
+              <ThemedText style={styles.emptySubtext}>Propose a task to get started</ThemedText>
+            </ThemedView>
+          ) : (
+            tasks.filter(t => t.status === 'active' || !t.status).map(item => (
+              <TouchableOpacity key={item.id} onPress={() => router.push(`/tasks/${item.id}`)}>
+                <ThemedView style={styles.taskCard}>
+                  <ThemedView style={styles.taskInfo}>
+                    <ThemedText type="defaultSemiBold">{item.name}</ThemedText>
+                    <ThemedText style={styles.taskPoints}>{item.points} points</ThemedText>
+                  </ThemedView>
+                </ThemedView>
+              </TouchableOpacity>
+            ))
+          )}
+        </View>
+      </ScrollView>
 
       {showAddForm && (
         <ThemedView style={styles.formContainer}>
@@ -268,4 +305,36 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+  scrollContent: {
+    paddingBottom: 100,
+  },
+  section: {
+    marginBottom: 24,
+    paddingHorizontal: 20,
+  },
+  sectionTitle: {
+    marginBottom: 12,
+    opacity: 0.8,
+    fontSize: 14,
+    textTransform: 'uppercase',
+  },
+  proposalCard: {
+    borderColor: '#FF9800',
+    borderLeftWidth: 4,
+  },
+  proposerText: {
+    fontSize: 12,
+    opacity: 0.6,
+    marginTop: 2,
+  },
+  pointsBadge: {
+    backgroundColor: '#f0f0f0',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  pointsText: {
+    fontWeight: 'bold',
+    fontSize: 14,
+  }
 });
